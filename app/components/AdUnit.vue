@@ -2,13 +2,13 @@
   <section ref="container" v-show="!collapsed" class="ad-unit" :class="[`ad-unit--${placement}`, { 'is-empty': empty }]" :data-ad-slot="slot" aria-label="广告">
     <div class="ad-unit-label"><span>广告</span></div>
     <div class="ad-unit-content">
-      <ins v-if="renderAd" ref="adElement" class="adsbygoogle" style="display:block;width:100%;height:100%" :data-ad-client="client" :data-ad-slot="slot" :data-ad-format="adFormat" data-full-width-responsive="true"></ins>
+      <ins v-if="renderAd" ref="adElement" class="adsbygoogle" style="display:block;width:100%;height:100%" :data-ad-client="client" :data-ad-slot="slot" data-ad-format="auto"></ins>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { loadAdSenseScript, queueAdSenseRequest, requestAdSenseUnit } from "../utils/adsense";
 import { ADSENSE_CLIENT, isUnfilledAd } from "../utils/siteAds";
 
@@ -29,14 +29,11 @@ const adElement = ref<HTMLElement>();
 const renderAd = ref(false);
 const empty = ref(false);
 const collapsed = ref(false);
-// 横幅位：桌面接横向广告（728×90 这类），窄屏放宽到矩形（300×250 上限，
-// 比 auto 时的 300×600 半版矮一半），因为只接横向时手机上基本填不上；
-// 侧栏桌面保持 300×250，窄屏同样放宽到矩形。
-const adFormat = computed(() => {
-  const narrow = typeof window !== 'undefined' && window.innerWidth <= 900
-  if (props.placement === 'banner') return narrow ? 'rectangle' : 'horizontal'
-  return narrow ? 'rectangle' : 'auto'
-})
+// 格式就用 auto、不再按位置限死：之前 horizontal / rectangle 在手机和桌面
+// 上都基本填不上，auto 的可选广告最多、填充最好。高度靠容器本身卡：
+// 不加 data-full-width-responsive，Google 按容器尺寸（桌面 90px、手机
+// 100px 的最小高度）选尺寸；之前那个超高广告是 auto + 全宽展开一起
+// 造成的，全宽展开会让广告突破容器高度，现在去掉了。
 let disposed = false;
 let loadingScript = false;
 let requested = false;
