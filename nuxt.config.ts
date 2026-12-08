@@ -13,4 +13,19 @@ export default defineNuxtConfig({
 
   modules: ["nitro-cloudflare-dev"],
   css: ["~/assets/global.css"],
+
+  app: {
+    head: {
+      htmlAttrs: { lang: "zh-CN" },
+      meta: [
+        { property: "og:type", content: "website" },
+        { property: "og:image", content: "https://study.ikber.cc/og-image.png" },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "630" },
+        { property: "og:image:alt", content: "iKber — 数学练习" },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:image", content: "https://study.ikber.cc/og-image.png" },
+      ],
+    },
+  },
 });
