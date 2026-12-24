@@ -13,6 +13,7 @@ import {
   MultiStep,
 } from "./ProblemTypes";
 import { DecimalArithmetic, SimplifiedCalc, Estimation, UnitConversion } from "./Grade45Problems";
+import { Grade6Problems } from "./Grade6Problems";
 
 /** 题目条目：[题目文本(含 ___ 占位), 答案文本, 脱式计算步骤(可选)] */
 type ProblemEntry = GeneratedProblemEntry;
@@ -147,6 +148,8 @@ function buildFactories(config: Config): ProblemFactory[] {
       ? { ratio: config.estimation.ratio, inst: new Estimation(config.estimation.kinds) } : null,
     config.unit_conversion && config.unit_conversion.ratio > 0
       ? { ratio: config.unit_conversion.ratio, inst: new UnitConversion(config.unit_conversion.kinds) } : null,
+    config.grade6 && config.grade6.ratio > 0
+      ? { ratio: config.grade6.ratio, inst: new Grade6Problems(config.grade6.kinds) } : null,
   ];
   for (const item of textFactories) {
     if (!item) continue;

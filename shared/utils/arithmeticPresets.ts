@@ -15,7 +15,7 @@ export interface ArithmeticPresetCategory {
   presets: ArithmeticPreset[];
 }
 
-/** 前后端共用的口算题型目录，原有 37 个 level ID 不变，2026-12 新增第一批 28 个（5-x 口算乘法、6-x 口算除法、7-x 两位数加减/连算/逆运算）与第二批 27 个（8-x 小数、9-x 简便计算、10-x 估算、11-x 单位换算）。 */
+/** 前后端共用的口算题型目录，原有 37 个 level ID 不变，2026-12 新增第一批 28 个（5-x 口算乘法、6-x 口算除法、7-x 两位数加减/连算/逆运算）、第二批 27 个（8-x 小数、9-x 简便计算、10-x 估算、11-x 单位换算）与第三批 18 个（12-x 分数、13-x 百分数、14-x 比与方程）。 */
 export const ARITHMETIC_PRESET_CATEGORIES: ArithmeticPresetCategory[] = [
   {
     title: "20以内加减法", symbol: "+", description: "从基础计算到进位、借位，循序渐进。",
@@ -172,6 +172,39 @@ export const ARITHMETIC_PRESET_CATEGORIES: ArithmeticPresetCategory[] = [
       { level: "11-6", title: "体积容积单位换算", desc: "立方米、立方分米、升、毫升", grades: [5] },
       { level: "11-7", title: "小数单位换算", desc: "如 2.5平方米=___平方分米、450克=___千克", grades: [4, 5] },
       { level: "11-8", title: "单位换算综合", desc: "以上单位换算混合练习", grades: [3, 4, 5] },
+    ],
+  },
+  {
+    title: "分数口算", symbol: "分数", description: "五六年级分数加减乘除，分数上下叠排打印，结果约分到最简。",
+    presets: [
+      { level: "12-1", title: "同分母分数加减法", desc: "如 3/8+2/8、7/9-4/9", grades: [5] },
+      { level: "12-2", title: "异分母分数加减法", desc: "如 1/2+1/3、5/6-1/4", grades: [5] },
+      { level: "12-3", title: "分数乘整数", desc: "如 3/8×4、5×2/15", grades: [6] },
+      { level: "12-4", title: "分数乘分数", desc: "如 2/3×3/4、5/6×3/10", grades: [6] },
+      { level: "12-5", title: "分数乘小数", desc: "如 2.4×3/4、0.8×5/6", grades: [6] },
+      { level: "12-6", title: "分数除以整数", desc: "如 4/5÷2、6/7÷3", grades: [6] },
+      { level: "12-7", title: "一个数除以分数", desc: "如 4÷2/3、3/4÷3/8", grades: [6] },
+      { level: "12-8", title: "分数四则口算综合", desc: "分数加减乘除混合练习", grades: [6] },
+      { level: "12-9", title: "分数化简与互化", desc: "约分、假分数化带分数、分数与小数互化", grades: [5, 6] },
+    ],
+  },
+  {
+    title: "百分数", symbol: "%", description: "六年级百分数与小数、分数互化，及求一个数的百分之几。",
+    presets: [
+      { level: "13-1", title: "百分数与小数互化", desc: "如 0.35=___%、68%=___", grades: [6] },
+      { level: "13-2", title: "百分数与分数互化", desc: "如 3/4=___%、25%=___", grades: [6] },
+      { level: "13-3", title: "求一个数的百分之几", desc: "如 80×25%=___", grades: [6] },
+      { level: "13-4", title: "百分数口算综合", desc: "互化与百分之几混合练习", grades: [6] },
+    ],
+  },
+  {
+    title: "比与简易方程", symbol: "x", description: "化简比、求比值与解简易方程。",
+    presets: [
+      { level: "14-1", title: "化简比", desc: "如 12:18=___，答案写最简整数比", grades: [6] },
+      { level: "14-2", title: "求比值", desc: "如 12:18=___，答案写分数或整数", grades: [6] },
+      { level: "14-3", title: "解简易方程（加减）", desc: "如 x+5=12、20-x=8", grades: [5, 6] },
+      { level: "14-4", title: "解简易方程（乘除）", desc: "如 3x=18、x÷4=5、36÷x=9", grades: [5, 6] },
+      { level: "14-5", title: "解方程综合", desc: "含 2x+3=11、3(x-2)=12", grades: [5, 6] },
     ],
   },
 ];

@@ -243,7 +243,7 @@ function decimalPreset(variants: (typeof DECIMAL_VARIANTS)[keyof typeof DECIMAL_
   return quickConfig({ decimal: { ratio: 1, variants } });
 }
 
-// -------------------- 预设 Registry（原 37 个 + 第一批 28 个 + 第二批 27 个） --------------------
+// -------------------- 预设 Registry（原 37 个 + 第一批 28 个 + 第二批 27 个 + 第三批 18 个） --------------------
 export const LEVEL_PRESETS: Record<string, Config> = {
   // ========== 20以内加减法 ==========
   "1-1": additionOnly(0, 5, false), // 5以内加法
@@ -371,6 +371,30 @@ export const LEVEL_PRESETS: Record<string, Config> = {
   "11-6": quickConfig({ unit_conversion: { ratio: 1, kinds: ["volume"] } }),
   "11-7": quickConfig({ unit_conversion: { ratio: 1, kinds: ["decimalUnits"] } }),
   "11-8": quickConfig({ unit_conversion: { ratio: 1, kinds: ["length", "mass", "time", "money", "area", "volume", "decimalUnits"] } }),
+
+  // ========== 分数口算（五六年级） ==========
+  "12-1": quickConfig({ grade6: { ratio: 1, kinds: ["sameDenominator"] } }),
+  "12-2": quickConfig({ grade6: { ratio: 1, kinds: ["diffDenominator"] } }),
+  "12-3": quickConfig({ grade6: { ratio: 1, kinds: ["fracByInt"] } }),
+  "12-4": quickConfig({ grade6: { ratio: 1, kinds: ["fracByFrac"] } }),
+  "12-5": quickConfig({ grade6: { ratio: 1, kinds: ["fracByDecimal"] } }),
+  "12-6": quickConfig({ grade6: { ratio: 1, kinds: ["fracDivInt"] } }),
+  "12-7": quickConfig({ grade6: { ratio: 1, kinds: ["divByFrac"] } }),
+  "12-8": quickConfig({ grade6: { ratio: 1, kinds: ["sameDenominator", "diffDenominator", "fracByInt", "fracByFrac", "fracByDecimal", "fracDivInt", "divByFrac"] } }),
+  "12-9": quickConfig({ grade6: { ratio: 1, kinds: ["simplifyConvert"] } }),
+
+  // ========== 百分数（六年级） ==========
+  "13-1": quickConfig({ grade6: { ratio: 1, kinds: ["percentDecimal"] } }),
+  "13-2": quickConfig({ grade6: { ratio: 1, kinds: ["percentFraction"] } }),
+  "13-3": quickConfig({ grade6: { ratio: 1, kinds: ["percentOf"] } }),
+  "13-4": quickConfig({ grade6: { ratio: 1, kinds: ["percentDecimal", "percentFraction", "percentOf"] } }),
+
+  // ========== 比与简易方程（五六年级） ==========
+  "14-1": quickConfig({ grade6: { ratio: 1, kinds: ["simplifyRatio"] } }),
+  "14-2": quickConfig({ grade6: { ratio: 1, kinds: ["ratioValue"] } }),
+  "14-3": quickConfig({ grade6: { ratio: 1, kinds: ["equationAddSub"] } }),
+  "14-4": quickConfig({ grade6: { ratio: 1, kinds: ["equationMulDiv"] } }),
+  "14-5": quickConfig({ grade6: { ratio: 1, kinds: ["equationAddSub", "equationMulDiv", "equationMixed"] } }),
 };
 
 /** 默认综合混合配置（用于未知 Level 的兜底） */

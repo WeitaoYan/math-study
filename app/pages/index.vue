@@ -58,7 +58,7 @@ useHead({ title: "首页", meta: [{ name: "description", content: "只选择题�
 const presetCount = ARITHMETIC_PRESETS.length;
 const samples = ["37 + 26 = ____", "84 - 39 = ____", "7 × 8 = ____", "63 ÷ 9 = ____", "48 + 35 = ____", "92 - 47 = ____"];
 const tools = [
-  { title: "口算练习", icon: "bolt", tag: "日常巩固", description: "基础加减、表内乘除、三年级口算乘除、四五年级小数简便估算与单位换算，可按年级筛选。", action: "选择口算类型", to: "/quickArithmetic", tone: "tone-green" },
+  { title: "口算练习", icon: "bolt", tag: "日常巩固", description: "基础加减、表内乘除、三年级口算乘除、四五年级小数简便估算单位换算、六年级分数百分数比与方程，可按年级筛选。", action: "选择口算类型", to: "/quickArithmetic", tone: "tone-green" },
   { title: "自定义口算", icon: "sliders", tag: "针对性训练", description: "调整题型比例、数值范围、进位借位与填空方式，自动按每页20行打印。", action: "配置我的口算", to: "/practice", tone: "tone-slate" },
   { title: "脱式计算", icon: "steps", tag: "过程训练", description: "两步、三步及括号运算，系统自动保留对应的过程书写区。", action: "选择脱式类型", to: "/multiStepCalc", tone: "tone-amber" },
   { title: "竖式计算", icon: "layout", tag: "书写训练", description: "加减乘除与预列竖式，简单题每页多些，复杂题留白更大。", action: "选择竖式类型", to: "/verticalArithmetic", tone: "tone-teal" },

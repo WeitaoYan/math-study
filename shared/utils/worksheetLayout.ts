@@ -101,13 +101,28 @@ export function pointsToMm(points: number): number {
   return (points * 25.4) / 72;
 }
 
+/**
+ * 分数在题面文本里编码为 {分子/分母}，带分数写成 1{1/2}；
+ * PDF 渲染时上下叠排，测量时按叠排宽度计算。
+ */
+export const FRACTION_TOKEN = /(\d*)\{(\d+)\/(\d+)\}/g;
+
+/** 分数叠排宽度（em）：分子分母取较宽者（字号约为正文 0.78 倍）加两侧留白。 */
+export function fractionWidthEms(whole: string, numerator: string, denominator: string): number {
+  return whole.length * 0.56 + Math.max(numerator.length, denominator.length) * 0.56 * 0.78 + 0.3;
+}
+
 /** SSR / 静态测试的保守估算。浏览器挂载后用实际字体重新测量。 */
 export const estimateWorksheetTextWidth: WorksheetTextMeasurer = (text, size) => {
   let ems = 0;
-  for (const char of text) {
+  const rest = text.replace(FRACTION_TOKEN, (_match, whole: string, numerator: string, denominator: string) => {
+    ems += fractionWidthEms(whole, numerator, denominator);
+    return "";
+  });
+  for (const char of rest) {
     if (/\s/u.test(char)) ems += 0.3;
     else if (/[.,:·]/u.test(char)) ems += 0.3;
-    else if (/[0-9_]/u.test(char)) ems += 0.56;
+    else if (/[0-9_%]/u.test(char)) ems += 0.56;
     else if (/[()+\-=×÷]/u.test(char)) ems += 0.7;
     else ems += 1;
   }
@@ -115,7 +130,7 @@ export const estimateWorksheetTextWidth: WorksheetTextMeasurer = (text, size) =>
 };
 
 export function normalizeWorksheetText(text: string): string {
-  return (text.trim().match(/_{3,}|\d+(?:\.\d+)?|[()+\-=×÷]|[^\s\d()+\-=×÷]+/gu) ?? []).join(" ");
+  return (text.trim().match(/_{3,}|\d*\{\d+\/\d+\}|\d+(?:\.\d+)?%?|[()+\-=×÷:]|[^\s\d()+\-=×÷:%{]+/gu) ?? []).join(" ");
 }
 
 export function wrapWorksheetText(

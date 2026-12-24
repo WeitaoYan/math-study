@@ -2,7 +2,7 @@
 import type { jsPDF } from "jspdf";
 import type { Config } from "../Math/Config";
 import type { GeneratedProblemEntry } from "../../shared/types/mathProblem";
-import { layoutWorksheet, WORKSHEET_PAGE, type WorksheetSettings } from "../../shared/utils/worksheetLayout";
+import { FRACTION_TOKEN, layoutWorksheet, WORKSHEET_PAGE, type WorksheetSettings } from "../../shared/utils/worksheetLayout";
 import { worksheetInputDefaults } from "../../shared/utils/worksheetDefaults";
 import { PDF_STYLES } from "./PdfStyles";
 import { toWorksheetProblems } from "./WorksheetProblems";
@@ -13,6 +13,27 @@ function settingsFor(config: Config): WorksheetSettings {
   const type = config.multi_step.ratio > 0 ? "steps" : "oral";
   const defaults = worksheetInputDefaults(type);
   return { type, autoColumns: false, workspaceHeightMm: defaults.workspace_height_mm, guide: "blank", fontSizePt: defaults.font_size_pt, rowGapMm: defaults.row_gap_mm, verticalMode: "self" };
+}
+
+/** 测量题面宽度：分数按上下叠排的实际宽度算，不按 {分子/分母} 编码文本算。 */
+function measureRichText(doc: jsPDF, text: string, font: number): number {
+  let width = 0;
+  let lastIndex = 0;
+  const measure = (segment: string, size: number) => {
+    if (!segment) return 0;
+    doc.setFontSize(size);
+    return doc.getTextWidth(segment);
+  };
+  for (const match of text.matchAll(FRACTION_TOKEN)) {
+    width += measure(text.slice(lastIndex, match.index), font);
+    const [, whole, numerator, denominator] = match as unknown as [string, string, string, string];
+    width += measure(whole, font);
+    width += Math.max(measure(numerator, font * 0.78), measure(denominator, font * 0.78)) + 1.2;
+    lastIndex = match.index + match[0].length;
+  }
+  width += measure(text.slice(lastIndex), font);
+  doc.setFontSize(font);
+  return width;
 }
 
 export function createWorksheetPlan(doc: jsPDF, config: Config, entries: GeneratedProblemEntry[], groupIndex = 0) {
@@ -29,7 +50,7 @@ export function createWorksheetPlan(doc: jsPDF, config: Config, entries: Generat
       verticalMode: settings.verticalMode,
       rowsPerPage: settings.rowsPerPage,
       maxColumns: settings.maxColumns,
-    }, (text, font) => { doc.setFontSize(font); return doc.getTextWidth(text); });
+    }, (text, font) => measureRichText(doc, text, font));
     return { ...layout, settings, problems };
   } catch (error) {
     throw new Error(`配置无法生成：${(error as Error).message}`);

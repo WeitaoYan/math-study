@@ -219,6 +219,19 @@ export interface UnitConversionConfig {
   kinds: UnitKind[];
 }
 
+export type Grade6Kind =
+  | "sameDenominator" | "diffDenominator" | "fracByInt" | "fracByFrac" | "fracByDecimal"
+  | "fracDivInt" | "divByFrac" | "simplifyConvert"
+  | "percentDecimal" | "percentFraction" | "percentOf"
+  | "simplifyRatio" | "ratioValue"
+  | "equationAddSub" | "equationMulDiv" | "equationMixed";
+
+/** 六年级口算：分数、百分数、比与简易方程，kinds 为包含的形态 */
+export interface Grade6Config {
+  ratio: number;
+  kinds: Grade6Kind[];
+}
+
 export interface Config {
   count: number;
   start: number;
@@ -241,6 +254,8 @@ export interface Config {
   estimation?: EstimationConfig;
   /** 单位换算 */
   unit_conversion?: UnitConversionConfig;
+  /** 六年级分数/百分数/比/方程 */
+  grade6?: Grade6Config;
   include_answers: boolean;
   /** 紧凑模式：关闭符号两边的空格 */
   compact: boolean;

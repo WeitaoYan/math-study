@@ -1,10 +1,39 @@
 import type { jsPDF } from "jspdf";
-import { pointsToMm, type PlacedWorksheetProblem, type WorksheetSettings } from "../../shared/utils/worksheetLayout";
+import { FRACTION_TOKEN, pointsToMm, type PlacedWorksheetProblem, type WorksheetSettings } from "../../shared/utils/worksheetLayout";
 import { buildVerticalWork, type VerticalWork } from "../../shared/utils/verticalWork";
+
+/** 绘制一行题面：{分子/分母} 编码的分数上下叠排，其余文本正常排版。 */
+function drawRichLine(doc: jsPDF, line: string, x: number, baseline: number, font: number) {
+  const fractionFont = font * 0.78;
+  const barY = baseline - pointsToMm(font) * 0.26;
+  let cursor = x;
+  let lastIndex = 0;
+  const drawText = (text: string) => {
+    if (!text) return;
+    doc.setFontSize(font);
+    doc.text(text, cursor, baseline);
+    cursor += doc.getTextWidth(text);
+  };
+  for (const match of line.matchAll(FRACTION_TOKEN)) {
+    drawText(line.slice(lastIndex, match.index));
+    const [, whole, numerator, denominator] = match as unknown as [string, string, string, string];
+    drawText(whole);
+    doc.setFontSize(fractionFont);
+    const width = Math.max(doc.getTextWidth(numerator), doc.getTextWidth(denominator)) + 1.2;
+    const center = cursor + width / 2;
+    doc.text(numerator, center, barY - pointsToMm(fractionFont) * 0.22, { align: "center" });
+    doc.line(cursor + 0.2, barY, cursor + width - 0.2, barY);
+    doc.text(denominator, center, barY + pointsToMm(fractionFont) * 1.02, { align: "center" });
+    cursor += width;
+    lastIndex = match.index + match[0].length;
+  }
+  drawText(line.slice(lastIndex));
+  doc.setFontSize(font);
+}
 
 function textLines(doc: jsPDF, lines: string[], x: number, y: number, spacing: number, font: number) {
   doc.setFontSize(font);
-  lines.forEach((line, index) => doc.text(line, x, y + index * spacing));
+  lines.forEach((line, index) => drawRichLine(doc, line, x, y + index * spacing, font));
 }
 
 function digits(doc: jsPDF, value: string, right: number, y: number, pitch: number) {

@@ -13,7 +13,7 @@ export function validateWorksheetConfig(config: Config) {
   requireInteger("每组题数", config.per_page_count, 1, 200);
   requireInteger("列数", config.columns, 1, 6);
 
-  const operations = [config.addition, config.subtraction, config.multiplication, config.division, config.division_with_remainder, config.multi_step, config.decimal, config.simplified, config.estimation, config.unit_conversion].filter((operation) => operation !== undefined);
+  const operations = [config.addition, config.subtraction, config.multiplication, config.division, config.division_with_remainder, config.multi_step, config.decimal, config.simplified, config.estimation, config.unit_conversion, config.grade6].filter((operation) => operation !== undefined);
   if (operations.some((operation) => !Number.isFinite(operation.ratio) || operation.ratio < 0 || operation.ratio > 1)) {
     throw new Error("配置无法生成：题型比例须为 0～100%");
   }

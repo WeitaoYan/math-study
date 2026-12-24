@@ -31,9 +31,11 @@ const oral: WorksheetTypeDefinition[] = ARITHMETIC_PRESET_CATEGORIES.flatMap((ca
     category: `口算 · ${category.title}`,
     // 算式较宽的题型封顶列数，其余由真实题宽自动缩减
     columns: isRemainder || preset.level.startsWith("4-") || preset.level.startsWith("9-") || preset.level.startsWith("11-")
-      || ["5-7", "5-8", "6-6", "6-7", "6-8", "7-9", "7-12", "8-8", "10-4"].includes(preset.level)
+      || preset.level.startsWith("12-") || preset.level.startsWith("14-")
+      || ["5-7", "5-8", "6-6", "6-7", "6-8", "7-9", "7-12", "8-8", "10-4", "13-4"].includes(preset.level)
       ? 3
-      : preset.level.startsWith("5-") || preset.level.startsWith("6-") || preset.level.startsWith("8-") || preset.level.startsWith("10-")
+      : preset.level.startsWith("5-") || preset.level.startsWith("6-") || preset.level.startsWith("8-")
+        || preset.level.startsWith("10-") || preset.level.startsWith("13-")
         || ["7-10", "7-11"].includes(preset.level)
         || (preset.level.startsWith("1-") && Number(preset.level.split("-")[1]) >= 13)
         ? 4
