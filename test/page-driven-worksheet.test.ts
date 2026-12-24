@@ -8,8 +8,8 @@ import { WORKSHEET_PAGE } from "../shared/utils/worksheetLayout";
 import { getPdfPageInfo } from "../app/utils/pdfDownload";
 
 describe("用户只选题型和页数", () => {
-  it("题型目录保留65个口算级别，且所有类型有有效的自动配置", () => {
-    expect(WORKSHEET_TYPES.filter((type) => type.kind === "oral")).toHaveLength(65);
+  it("题型目录保留92个口算级别，且所有类型有有效的自动配置", () => {
+    expect(WORKSHEET_TYPES.filter((type) => type.kind === "oral")).toHaveLength(92);
     expect(new Set(WORKSHEET_TYPES.map((type) => type.id)).size).toBe(WORKSHEET_TYPES.length);
     for (const type of WORKSHEET_TYPES) {
       if (type.level) expect(LEVEL_PRESETS[type.level]).toBeDefined();

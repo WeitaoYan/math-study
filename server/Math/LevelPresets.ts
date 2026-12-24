@@ -220,7 +220,30 @@ function oralChain(min: number, max: number) {
   });
 }
 
-// -------------------- 预设 Registry（原 37 个 + 第一批新增 28 个） --------------------
+
+/** 小数口算形态，供单项与综合预设共用 */
+const DECIMAL_VARIANTS = {
+  onePlaceAdd: { op: "+" as const, left: { min: 0.1, max: 9.9, places: 1 }, right: { min: 0.1, max: 9.9, places: 1 } },
+  onePlaceSub: { op: "-" as const, left: { min: 0.1, max: 19.9, places: 1 }, right: { min: 0.1, max: 9.9, places: 1 } },
+  twoPlaceAdd: { op: "+" as const, left: { min: 0.11, max: 19.99, places: 2 }, right: { min: 0.11, max: 19.99, places: 2 } },
+  twoPlaceSub: { op: "-" as const, left: { min: 1.11, max: 49.99, places: 2 }, right: { min: 0.11, max: 19.99, places: 2 } },
+  mixedPlaceSub: { op: "-" as const, left: { min: 1.1, max: 19.9, places: 1 }, right: { min: 0.11, max: 9.99, places: 2 } },
+  shift: { op: "shift" as const, left: { min: 0.11, max: 99.99, places: 2 }, right: { min: 10, max: 1000, places: 0, choices: [10, 100, 1000] } },
+  decimalByInt: { op: "×" as const, left: { min: 0.11, max: 9.99, places: 2 }, right: { min: 2, max: 9, places: 0 } },
+  onePlaceByInt: { op: "×" as const, left: { min: 0.1, max: 9.9, places: 1 }, right: { min: 2, max: 9, places: 0 } },
+  decimalByDecimal: { op: "×" as const, left: { min: 0.1, max: 9.9, places: 1 }, right: { min: 0.1, max: 9.9, places: 1 } },
+  twoPlaceByOnePlace: { op: "×" as const, left: { min: 0.11, max: 4.99, places: 2 }, right: { min: 0.1, max: 9.9, places: 1 } },
+  decimalDivInt: { op: "÷" as const, left: { min: 0, max: 0, places: 0 }, right: { min: 2, max: 9, places: 0 }, quotient: { min: 0.01, max: 4.99, places: 2 } },
+  onePlaceDivInt: { op: "÷" as const, left: { min: 0, max: 0, places: 0 }, right: { min: 2, max: 9, places: 0 }, quotient: { min: 0.1, max: 9.9, places: 1 } },
+  divByDecimal: { op: "÷" as const, left: { min: 0, max: 0, places: 0 }, right: { min: 0.2, max: 2.5, places: 1 }, quotient: { min: 1, max: 49, places: 0 } },
+  divByDecimalQuotientDecimal: { op: "÷" as const, left: { min: 0, max: 0, places: 0 }, right: { min: 0.2, max: 0.9, places: 1 }, quotient: { min: 0.1, max: 9.9, places: 1 } },
+};
+
+function decimalPreset(variants: (typeof DECIMAL_VARIANTS)[keyof typeof DECIMAL_VARIANTS][]) {
+  return quickConfig({ decimal: { ratio: 1, variants } });
+}
+
+// -------------------- 预设 Registry（原 37 个 + 第一批 28 个 + 第二批 27 个） --------------------
 export const LEVEL_PRESETS: Record<string, Config> = {
   // ========== 20以内加减法 ==========
   "1-1": additionOnly(0, 5, false), // 5以内加法
@@ -313,6 +336,41 @@ export const LEVEL_PRESETS: Record<string, Config> = {
     division: { ratio: 0.25, factor_min: 2, factor_max: 9 },
     fill_mode: "operand",
   }),
+
+  // ========== 小数口算（四五年级） ==========
+  "8-1": decimalPreset([DECIMAL_VARIANTS.onePlaceAdd, DECIMAL_VARIANTS.onePlaceSub]), // 一位小数加减法
+  "8-2": decimalPreset([DECIMAL_VARIANTS.twoPlaceAdd, DECIMAL_VARIANTS.twoPlaceSub, DECIMAL_VARIANTS.mixedPlaceSub]), // 两位小数加减法
+  "8-3": decimalPreset([DECIMAL_VARIANTS.shift]), // 小数点移动
+  "8-4": decimalPreset([DECIMAL_VARIANTS.decimalByInt, DECIMAL_VARIANTS.onePlaceByInt]), // 小数乘整数
+  "8-5": decimalPreset([DECIMAL_VARIANTS.decimalByDecimal, DECIMAL_VARIANTS.twoPlaceByOnePlace]), // 小数乘小数
+  "8-6": decimalPreset([DECIMAL_VARIANTS.decimalDivInt, DECIMAL_VARIANTS.onePlaceDivInt]), // 小数除以整数
+  "8-7": decimalPreset([DECIMAL_VARIANTS.divByDecimal, DECIMAL_VARIANTS.divByDecimalQuotientDecimal]), // 一个数除以小数
+  "8-8": decimalPreset(Object.values(DECIMAL_VARIANTS)), // 小数四则口算综合
+
+  // ========== 简便计算（四五年级） ==========
+  "9-1": quickConfig({ simplified: { ratio: 1, kinds: ["addRound"] } }),
+  "9-2": quickConfig({ simplified: { ratio: 1, kinds: ["subRound"] } }),
+  "9-3": quickConfig({ simplified: { ratio: 1, kinds: ["mulRound"] } }),
+  "9-4": quickConfig({ simplified: { ratio: 1, kinds: ["distributive"] } }),
+  "9-5": quickConfig({ simplified: { ratio: 1, kinds: ["divRound"] } }),
+  "9-6": quickConfig({ simplified: { ratio: 1, kinds: ["decimalRound"] } }),
+  "9-7": quickConfig({ simplified: { ratio: 1, kinds: ["addRound", "subRound", "mulRound", "distributive", "divRound", "decimalRound"] } }),
+
+  // ========== 估算 ==========
+  "10-1": quickConfig({ estimation: { ratio: 1, kinds: ["multiply"] } }),
+  "10-2": quickConfig({ estimation: { ratio: 1, kinds: ["divide"] } }),
+  "10-3": quickConfig({ estimation: { ratio: 1, kinds: ["addSubtract"] } }),
+  "10-4": quickConfig({ estimation: { ratio: 1, kinds: ["multiply", "divide", "addSubtract"] } }),
+
+  // ========== 单位换算 ==========
+  "11-1": quickConfig({ unit_conversion: { ratio: 1, kinds: ["length"] } }),
+  "11-2": quickConfig({ unit_conversion: { ratio: 1, kinds: ["mass"] } }),
+  "11-3": quickConfig({ unit_conversion: { ratio: 1, kinds: ["time"] } }),
+  "11-4": quickConfig({ unit_conversion: { ratio: 1, kinds: ["money"] } }),
+  "11-5": quickConfig({ unit_conversion: { ratio: 1, kinds: ["area"] } }),
+  "11-6": quickConfig({ unit_conversion: { ratio: 1, kinds: ["volume"] } }),
+  "11-7": quickConfig({ unit_conversion: { ratio: 1, kinds: ["decimalUnits"] } }),
+  "11-8": quickConfig({ unit_conversion: { ratio: 1, kinds: ["length", "mass", "time", "money", "area", "volume", "decimalUnits"] } }),
 };
 
 /** 默认综合混合配置（用于未知 Level 的兜底） */

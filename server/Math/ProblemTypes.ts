@@ -102,7 +102,7 @@ export function randOperand(range: OperandRange): number {
 }
 
 /** 按权重从多种形态中抽一种（综合题型） */
-function pickVariant<T extends { weight?: number }>(variants: T[]): T {
+export function pickVariant<T extends { weight?: number }>(variants: T[]): T {
   const total = variants.reduce((sum, v) => sum + (v.weight ?? 1), 0);
   let roll = Math.random() * total;
   for (const variant of variants) {

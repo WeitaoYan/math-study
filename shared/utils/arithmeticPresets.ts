@@ -15,7 +15,7 @@ export interface ArithmeticPresetCategory {
   presets: ArithmeticPreset[];
 }
 
-/** 前后端共用的口算题型目录，原有 37 个 level ID 不变，2026-12 新增 28 个（5-x 口算乘法、6-x 口算除法、7-x 两位数加减/连算/逆运算）。 */
+/** 前后端共用的口算题型目录，原有 37 个 level ID 不变，2026-12 新增第一批 28 个（5-x 口算乘法、6-x 口算除法、7-x 两位数加减/连算/逆运算）与第二批 27 个（8-x 小数、9-x 简便计算、10-x 估算、11-x 单位换算）。 */
 export const ARITHMETIC_PRESET_CATEGORIES: ArithmeticPresetCategory[] = [
   {
     title: "20以内加减法", symbol: "+", description: "从基础计算到进位、借位，循序渐进。",
@@ -125,6 +125,53 @@ export const ARITHMETIC_PRESET_CATEGORIES: ArithmeticPresetCategory[] = [
       { level: "7-10", title: "逆运算填空（加减法）", desc: "如 □+27=63、85-□=39", grades: [2], fillMode: "operand" },
       { level: "7-11", title: "逆运算填空（乘除法）", desc: "如 8×□=56、□÷7=6", grades: [2], fillMode: "operand" },
       { level: "7-12", title: "逆运算填空综合", desc: "加减乘除逆运算填空混合", grades: [2], fillMode: "operand" },
+    ],
+  },
+  {
+    title: "小数口算", symbol: "0.1", description: "四五年级小数加减乘除与小数点移动。",
+    presets: [
+      { level: "8-1", title: "一位小数加减法", desc: "如 0.7+0.9、3.5-1.8", grades: [3, 4] },
+      { level: "8-2", title: "两位小数加减法", desc: "如 2.36+1.57、5.2-3.48", grades: [4] },
+      { level: "8-3", title: "小数点移动", desc: "乘/除以10、100、1000，如 3.14×100", grades: [4] },
+      { level: "8-4", title: "小数乘整数", desc: "如 2.5×4、0.36×5", grades: [5] },
+      { level: "8-5", title: "小数乘小数", desc: "如 0.7×0.8、1.2×0.5", grades: [5] },
+      { level: "8-6", title: "小数除以整数", desc: "如 0.36÷6、7.2÷8", grades: [5] },
+      { level: "8-7", title: "一个数除以小数", desc: "如 4.5÷0.9、0.72÷0.8", grades: [5] },
+      { level: "8-8", title: "小数四则口算综合", desc: "小数加减乘除混合练习", grades: [5] },
+    ],
+  },
+  {
+    title: "简便计算", symbol: "凑整", description: "用运算定律凑整：加法结合、连减、乘法结合与分配、连除。",
+    presets: [
+      { level: "9-1", title: "加法简便计算", desc: "凑整连加，如 36+58+64", grades: [4, 5] },
+      { level: "9-2", title: "连减简便计算", desc: "如 256-58-42、1000-137-863", grades: [4, 5] },
+      { level: "9-3", title: "乘法简便计算", desc: "25/125凑整，如 25×32、125×17×8", grades: [4, 5] },
+      { level: "9-4", title: "乘法分配律简便计算", desc: "如 99×36、101×45、36×99+36", grades: [4, 5] },
+      { level: "9-5", title: "连除简便计算", desc: "如 360÷8÷5、720÷(8×9)", grades: [4, 5] },
+      { level: "9-6", title: "小数简便计算", desc: "如 2.5×3.2、1.25×0.8、3.6+5.8+6.4", grades: [5] },
+      { level: "9-7", title: "简便计算综合", desc: "以上简便计算混合练习", grades: [4, 5] },
+    ],
+  },
+  {
+    title: "估算", symbol: "≈", description: "把数看成整十整百再算，练习估算意识。",
+    presets: [
+      { level: "10-1", title: "乘法估算", desc: "如 38×21≈、312×4≈", grades: [4, 5] },
+      { level: "10-2", title: "除法估算", desc: "如 267÷3≈、478÷8≈", grades: [4, 5] },
+      { level: "10-3", title: "加减法估算", desc: "如 196+287≈、503-298≈", grades: [3, 4, 5] },
+      { level: "10-4", title: "估算综合", desc: "乘除加减估算混合练习", grades: [4, 5] },
+    ],
+  },
+  {
+    title: "单位换算", symbol: "换算", description: "长度、质量、时间、人民币、面积、体积容积与小数单位换算。",
+    presets: [
+      { level: "11-1", title: "长度单位换算", desc: "千米、米、分米、厘米、毫米", grades: [2, 3] },
+      { level: "11-2", title: "质量单位换算", desc: "吨、千克、克", grades: [2, 3] },
+      { level: "11-3", title: "时间单位换算", desc: "年、月、日、时、分、秒", grades: [2, 3] },
+      { level: "11-4", title: "人民币单位换算", desc: "元、角、分", grades: [1, 2] },
+      { level: "11-5", title: "面积单位换算", desc: "平方千米、公顷、平方米、平方分米、平方厘米", grades: [4, 5] },
+      { level: "11-6", title: "体积容积单位换算", desc: "立方米、立方分米、升、毫升", grades: [5] },
+      { level: "11-7", title: "小数单位换算", desc: "如 2.5平方米=___平方分米、450克=___千克", grades: [4, 5] },
+      { level: "11-8", title: "单位换算综合", desc: "以上单位换算混合练习", grades: [3, 4, 5] },
     ],
   },
 ];

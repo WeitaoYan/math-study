@@ -8,9 +8,9 @@ import { validateWorksheetConfig } from "../server/Math/WorksheetConfigGuard";
 import type { RequestBody } from "../server/api/generate-math-problems";
 
 describe("正式站保留口算配置", () => {
-  it("保留全部 65 个快速预设及唯一 ID", () => {
-    expect(ARITHMETIC_PRESETS).toHaveLength(65);
-    expect(new Set(ARITHMETIC_PRESETS.map((preset) => preset.level)).size).toBe(65);
+  it("保留全部 92 个快速预设及唯一 ID", () => {
+    expect(ARITHMETIC_PRESETS).toHaveLength(92);
+    expect(new Set(ARITHMETIC_PRESETS.map((preset) => preset.level)).size).toBe(92);
     for (const preset of ARITHMETIC_PRESETS) expect(() => validateWorksheetConfig(getPresetConfig(preset.level))).not.toThrow();
   });
 

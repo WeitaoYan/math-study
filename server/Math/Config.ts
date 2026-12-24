@@ -169,6 +169,56 @@ export const empty_multi_step_config: MultiStepConfig = {
   factor_max: 9,
 };
 
+/** 小数操作数：min/max 为实际数值，places 为小数位数（0 表示整数） */
+export interface DecimalOperand {
+  min: number;
+  max: number;
+  places: number;
+  /** 只从这些值中取（如小数点移动的 10/100/1000） */
+  choices?: number[];
+}
+
+/**
+ * 一种小数口算形态。除法用 divisor(right) 与 quotient 反推被除数保证整除到有限小数；
+ * shift 为小数点移动（乘/除以 10、100、1000）。
+ */
+export interface DecimalVariant {
+  weight?: number;
+  op: "+" | "-" | "×" | "÷" | "shift";
+  left: DecimalOperand;
+  right?: DecimalOperand;
+  quotient?: DecimalOperand;
+}
+
+export interface DecimalConfig {
+  ratio: number;
+  variants: DecimalVariant[];
+}
+
+export type SimplifiedKind = "addRound" | "subRound" | "mulRound" | "distributive" | "divRound" | "decimalRound";
+
+/** 简便计算：按运算定律凑整生成，kinds 为包含的形态 */
+export interface SimplifiedConfig {
+  ratio: number;
+  kinds: SimplifiedKind[];
+}
+
+export type EstimationKind = "multiply" | "divide" | "addSubtract";
+
+/** 估算：操作数在整十整百附近，答案为估算值 */
+export interface EstimationConfig {
+  ratio: number;
+  kinds: EstimationKind[];
+}
+
+export type UnitKind = "length" | "mass" | "time" | "money" | "area" | "volume" | "decimalUnits";
+
+/** 单位换算：kinds 为包含的单位类别 */
+export interface UnitConversionConfig {
+  ratio: number;
+  kinds: UnitKind[];
+}
+
 export interface Config {
   count: number;
   start: number;
@@ -183,6 +233,14 @@ export interface Config {
   division_with_remainder: DivisionWithRemainderConfig;
   /** 脱式计算（多步混合运算，每题下方留空行写计算过程） */
   multi_step: MultiStepConfig;
+  /** 小数口算（四五年级） */
+  decimal?: DecimalConfig;
+  /** 简便计算（四五年级） */
+  simplified?: SimplifiedConfig;
+  /** 估算 */
+  estimation?: EstimationConfig;
+  /** 单位换算 */
+  unit_conversion?: UnitConversionConfig;
   include_answers: boolean;
   /** 紧凑模式：关闭符号两边的空格 */
   compact: boolean;

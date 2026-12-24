@@ -12,6 +12,7 @@ import {
   DivisionWithRemainder,
   MultiStep,
 } from "./ProblemTypes";
+import { DecimalArithmetic, SimplifiedCalc, Estimation, UnitConversion } from "./Grade45Problems";
 
 /** 题目条目：[题目文本(含 ___ 占位), 答案文本, 脱式计算步骤(可选)] */
 type ProblemEntry = GeneratedProblemEntry;
@@ -126,6 +127,32 @@ function buildFactories(config: Config): ProblemFactory[] {
         const [text, answer, steps] = inst.generate();
         return oral_chain ? [text, answer, undefined, undefined] : [text, answer, steps, undefined];
       },
+    });
+  }
+
+  // 小数口算（四五年级）
+  if (config.decimal && config.decimal.ratio > 0) {
+    const inst = new DecimalArithmetic(config.decimal.variants);
+    factories.push({
+      count: Math.floor(totalCount * config.decimal.ratio), ratio: config.decimal.ratio,
+      generate: () => { const [text, answer] = inst.generate(); return [text, answer, undefined, inst.metadata as ProblemMetadata | undefined]; },
+    });
+  }
+
+  // 简便计算 / 估算 / 单位换算（文本题，无操作数元数据）
+  const textFactories = [
+    config.simplified && config.simplified.ratio > 0
+      ? { ratio: config.simplified.ratio, inst: new SimplifiedCalc(config.simplified.kinds) } : null,
+    config.estimation && config.estimation.ratio > 0
+      ? { ratio: config.estimation.ratio, inst: new Estimation(config.estimation.kinds) } : null,
+    config.unit_conversion && config.unit_conversion.ratio > 0
+      ? { ratio: config.unit_conversion.ratio, inst: new UnitConversion(config.unit_conversion.kinds) } : null,
+  ];
+  for (const item of textFactories) {
+    if (!item) continue;
+    factories.push({
+      count: Math.floor(totalCount * item.ratio), ratio: item.ratio,
+      generate: () => { const [text, answer] = item.inst.generate(); return [text, answer, undefined, undefined]; },
     });
   }
 
