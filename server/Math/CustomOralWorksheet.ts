@@ -14,7 +14,7 @@ export function customOralWorksheetType(input: Record<string, unknown>): Workshe
     parameters[key] = value as string | number | boolean;
   }
   const fillMode = input.fill_mode ?? defaults.fill_mode;
-  if (typeof fillMode !== "string" || !["random", "result", "left", "right", "none"].includes(fillMode)) throw new Error("配置无法生成：填空模式无效");
+  if (typeof fillMode !== "string" || !["random", "result", "left", "right", "operand", "none"].includes(fillMode)) throw new Error("配置无法生成：填空模式无效");
   return {
     id: CUSTOM_ORAL_TYPE, title: "自定义口算", description: "按自定义比例和数值范围生成口算。", category: "自定义口算", kind: "oral", parameters,
     columns: 5, autoColumns: true, fontSizePt: 12, workspaceHeightMm: 0, rowGapMm: 2, verticalMode: "self", rowsPerPage: 20, fillMode,

@@ -13,7 +13,7 @@ export function applyWorksheetRequest(config: Config, body: RequestBody): void {
   const kind = body.worksheet_type ?? (config.multi_step.ratio > 0 ? "steps" : "oral");
   if (!["oral", "steps", "vertical"].includes(kind)) throw new Error("配置无法生成：练习形式无效");
   const type = kind as WorksheetProblemKind;
-  const process = type !== "oral" || config.multi_step.ratio > 0;
+  const process = type !== "oral" || (config.multi_step.ratio > 0 && !config.multi_step.oral_chain);
   const defaults = worksheetInputDefaults(type === "oral" && process ? "steps" : type);
   const guide = body.workspace_guide ?? defaults.workspace_guide;
   const verticalMode = body.vertical_mode ?? "self";

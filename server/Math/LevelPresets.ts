@@ -150,7 +150,77 @@ function divRemainder(divisorMin: number, divisorMax: number) {
   });
 }
 
-// -------------------- 31 个预设 Registry --------------------
+
+/** 口算乘法形态（左右因数各自定范围），供单项与综合预设共用 */
+const MUL_VARIANTS = {
+  roundTenByOne: { left: { min: 20, max: 90, step: 10 }, right: { min: 2, max: 9 } },
+  roundHundredByOne: { left: { min: 100, max: 900, step: 100 }, right: { min: 2, max: 9 } },
+  twoDigitByOneNoCarry: { left: { min: 11, max: 99, exclude_step: 10 }, right: { min: 2, max: 9 }, no_carry: true },
+  twoDigitByOneCarry: { left: { min: 11, max: 99, exclude_step: 10 }, right: { min: 2, max: 9 }, carry: true, product_max: 100 },
+  hundredsTensByOne: { left: { min: 110, max: 990, step: 10, exclude_step: 100 }, right: { min: 2, max: 9 } },
+  roundTenByRoundTen: { left: { min: 20, max: 90, step: 10 }, right: { min: 20, max: 90, step: 10 } },
+  twoDigitByRoundTen: { left: { min: 11, max: 99, exclude_step: 10 }, right: { min: 20, max: 90, step: 10 } },
+};
+
+/** 口算除法形态，供单项与综合预设共用 */
+const DIV_VARIANTS = {
+  roundTenByOne: { divisor: { min: 2, max: 9 }, quotient: { min: 20, max: 90, step: 10 }, dividend_max: 90 },
+  roundHundredByOne: { divisor: { min: 2, max: 9 }, quotient: { min: 100, max: 900, step: 100 }, dividend_max: 900 },
+  hundredsTensByOne: {
+    dividend: { min: 110, max: 990, step: 10, exclude_step: 100 },
+    divisor: { min: 2, max: 9 }, quotient_step: 10, quotient_min: 20, quotient_max: 90,
+  },
+  twoDigitByOne: {
+    dividend: { min: 11, max: 99, exclude_step: 10 },
+    divisor: { min: 2, max: 9 }, quotient_min: 11, quotient_max: 49,
+  },
+  roundTenByRoundTen: { divisor: { min: 20, max: 90, step: 10 }, quotient: { min: 2, max: 9 }, dividend_max: 90 },
+  hundredsTensByRoundTen: {
+    divisor: { min: 20, max: 90, step: 10 }, quotient: { min: 2, max: 9 },
+    dividend_min: 110, dividend_exclude_step: 100,
+  },
+};
+
+function mulVariant(variant: (typeof MUL_VARIANTS)[keyof typeof MUL_VARIANTS], ratio = 1) {
+  return { ratio, factor_min: 2, factor_max: 9, variants: [variant] };
+}
+
+function divVariant(variant: (typeof DIV_VARIANTS)[keyof typeof DIV_VARIANTS], ratio = 1) {
+  return { ratio, factor_min: 2, factor_max: 9, variants: [variant] };
+}
+
+/** 两位数加一位数/整十数 */
+function twoDigitAdd(right: { min: number; max: number; step?: number }, carry: boolean) {
+  return quickConfig({
+    addition: {
+      ratio: 1, range_min: 0, range_max: 100, carry, round_to: 0,
+      left: { min: 11, max: 99, exclude_step: 10 }, right, result_max: 100,
+    },
+  });
+}
+
+/** 两位数减一位数/整十数 */
+function twoDigitSubtract(right: { min: number; max: number; step?: number }, borrow: boolean) {
+  return quickConfig({
+    subtraction: {
+      ratio: 1, range_min: 0, range_max: 100, borrow, round_to: 0,
+      left: { min: 11, max: 99, exclude_step: 10 }, right,
+    },
+  });
+}
+
+/** 口算连加连减/加减混合（紧凑口算版式，每一步中间结果不超过上限） */
+function oralChain(min: number, max: number) {
+  return quickConfig({
+    multi_step: {
+      ratio: 1, range_min: min, range_max: max, terms: 3,
+      use_mul_div: false, use_parentheses: false, factor_min: 2, factor_max: 9,
+      oral_chain: true, intermediate_max: max,
+    },
+  });
+}
+
+// -------------------- 预设 Registry（原 37 个 + 第一批新增 28 个） --------------------
 export const LEVEL_PRESETS: Record<string, Config> = {
   // ========== 20以内加减法 ==========
   "1-1": additionOnly(0, 5, false), // 5以内加法
@@ -200,6 +270,49 @@ export const LEVEL_PRESETS: Record<string, Config> = {
   "4-4": additionOnly(100, 10000, true, 100), // 整百加法(1000以内)
   "4-5": subtractionOnly(100, 10000, true, 100), // 整百减法(1000以内)
   "4-6": mixAddSub(100, 10000, true, true, 100), // 整百加减混合
+
+  // ========== 口算乘法（三年级起） ==========
+  "5-1": quickConfig({ multiplication: mulVariant(MUL_VARIANTS.roundTenByOne) }), // 整十数乘一位数 20×3
+  "5-2": quickConfig({ multiplication: mulVariant(MUL_VARIANTS.roundHundredByOne) }), // 整百数乘一位数 300×4
+  "5-3": quickConfig({ multiplication: mulVariant(MUL_VARIANTS.twoDigitByOneNoCarry) }), // 两位数乘一位数不进位 12×3
+  "5-4": quickConfig({ multiplication: mulVariant(MUL_VARIANTS.twoDigitByOneCarry) }), // 两位数乘一位数进位（积100以内）18×4
+  "5-5": quickConfig({ multiplication: mulVariant(MUL_VARIANTS.hundredsTensByOne) }), // 几百几十乘一位数 120×3
+  "5-6": quickConfig({ multiplication: mulVariant(MUL_VARIANTS.roundTenByRoundTen) }), // 整十数乘整十数 30×20
+  "5-7": quickConfig({ multiplication: mulVariant(MUL_VARIANTS.twoDigitByRoundTen) }), // 两位数乘整十数 14×20
+  "5-8": quickConfig({ multiplication: { ratio: 1, factor_min: 2, factor_max: 9, variants: Object.values(MUL_VARIANTS) } }), // 口算乘法综合
+
+  // ========== 口算除法（三年级起） ==========
+  "6-1": quickConfig({ division: divVariant(DIV_VARIANTS.roundTenByOne) }), // 整十数除以一位数 60÷3
+  "6-2": quickConfig({ division: divVariant(DIV_VARIANTS.roundHundredByOne) }), // 整百数除以一位数 600÷3
+  "6-3": quickConfig({ division: divVariant(DIV_VARIANTS.hundredsTensByOne) }), // 几百几十除以一位数 120÷4
+  "6-4": quickConfig({ division: divVariant(DIV_VARIANTS.twoDigitByOne) }), // 两位数除以一位数 66÷3
+  "6-5": quickConfig({ division: divVariant(DIV_VARIANTS.roundTenByRoundTen) }), // 整十数除以整十数 80÷20
+  "6-6": quickConfig({ division: divVariant(DIV_VARIANTS.hundredsTensByRoundTen) }), // 几百几十除以整十数 150÷50
+  "6-7": quickConfig({ division: { ratio: 1, factor_min: 2, factor_max: 9, variants: Object.values(DIV_VARIANTS) } }), // 口算除法综合
+  "6-8": quickConfig({ // 口算乘除法综合
+    multiplication: { ratio: 0.5, factor_min: 2, factor_max: 9, variants: Object.values(MUL_VARIANTS) },
+    division: { ratio: 0.5, factor_min: 2, factor_max: 9, variants: Object.values(DIV_VARIANTS) },
+  }),
+
+  // ========== 两位数加减、连算与逆运算填空 ==========
+  "7-1": twoDigitAdd({ min: 2, max: 9 }, false), // 两位数加一位数不进位 32+5
+  "7-2": twoDigitAdd({ min: 2, max: 9 }, true), // 两位数加一位数进位 36+7
+  "7-3": twoDigitSubtract({ min: 2, max: 9 }, false), // 两位数减一位数不借位 58-3
+  "7-4": twoDigitSubtract({ min: 2, max: 9 }, true), // 两位数减一位数借位 72-8
+  "7-5": twoDigitAdd({ min: 10, max: 90, step: 10 }, false), // 两位数加整十数 45+30
+  "7-6": twoDigitSubtract({ min: 10, max: 90, step: 10 }, false), // 两位数减整十数 72-30
+  "7-7": oralChain(1, 10), // 10以内连加连减
+  "7-8": oralChain(2, 20), // 20以内加减混合
+  "7-9": oralChain(10, 100), // 100以内加减混合
+  "7-10": { ...mixAddSub(10, 100, true, true), fill_mode: "operand" }, // 逆运算填空（加减法）□+27=63
+  "7-11": { ...mixMulDiv(2, 9), fill_mode: "operand" }, // 逆运算填空（乘除法）8×□=56
+  "7-12": quickConfig({ // 逆运算填空综合
+    addition: { ratio: 0.25, range_min: 10, range_max: 100, carry: true, round_to: 0 },
+    subtraction: { ratio: 0.25, range_min: 10, range_max: 100, borrow: true, round_to: 0 },
+    multiplication: { ratio: 0.25, factor_min: 2, factor_max: 9 },
+    division: { ratio: 0.25, factor_min: 2, factor_max: 9 },
+    fill_mode: "operand",
+  }),
 };
 
 /** 默认综合混合配置（用于未知 Level 的兜底） */

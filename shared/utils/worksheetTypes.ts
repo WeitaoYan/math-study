@@ -17,6 +17,8 @@ export interface WorksheetTypeDefinition {
   rowsPerPage?: number;
   autoColumns?: boolean;
   fillMode?: string;
+  /** 适用年级（口算预设），供按年级筛选 */
+  grades?: number[];
 }
 
 const oral: WorksheetTypeDefinition[] = ARITHMETIC_PRESET_CATEGORIES.flatMap((category) => category.presets.map((preset) => {
@@ -27,8 +29,15 @@ const oral: WorksheetTypeDefinition[] = ARITHMETIC_PRESET_CATEGORIES.flatMap((ca
     title: isRemainder ? `有余数除法（2～${remainderMax[preset.level]}）` : preset.title,
     description: isRemainder ? `除数和商范围 2～${remainderMax[preset.level]}，结果填写商和余数。` : preset.desc,
     category: `口算 · ${category.title}`,
-    columns: isRemainder || preset.level.startsWith("4-") ? 3 : preset.level.startsWith("1-") && Number(preset.level.split("-")[1]) >= 13 ? 4 : 5,
+    // 算式较宽的题型封顶列数，其余由真实题宽自动缩减
+    columns: isRemainder || preset.level.startsWith("4-") || ["5-7", "5-8", "6-6", "6-7", "6-8", "7-9", "7-12"].includes(preset.level)
+      ? 3
+      : preset.level.startsWith("5-") || preset.level.startsWith("6-") || ["7-10", "7-11"].includes(preset.level)
+        || (preset.level.startsWith("1-") && Number(preset.level.split("-")[1]) >= 13)
+        ? 4
+        : 5,
     fontSizePt: 12, workspaceHeightMm: 0, rowGapMm: 2, verticalMode: "self" as const, rowsPerPage: 20, autoColumns: true,
+    grades: preset.grades, fillMode: preset.fillMode,
   };
 }));
 

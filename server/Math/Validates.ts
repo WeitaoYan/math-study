@@ -85,3 +85,29 @@ export class MaxValidator extends Validation {
     return a + b <= this.maxSum;
   }
 }
+
+/**
+ * 退位验证器类（减法）
+ * 按位验证是否退位：某一位被减数（含借入后）小于减数该位则发生退位。
+ * 注意不能用加法进位验证代替：18-5 个位 8+5>9 但并不退位。
+ */
+export class BorrowValidator extends Validation {
+  override isValid(a: number, b: number) {
+    let borrow = 0;
+    while (a > 0 || b > 0) {
+      const digit = (a % 10) - borrow;
+      if (digit < b % 10) return true;
+      borrow = 0;
+      a = Math.floor(a / 10);
+      b = Math.floor(b / 10);
+    }
+    return false;
+  }
+}
+
+/** 非退位验证器类（减法）：每一位都不退位才通过。 */
+export class NoBorrowValidator extends Validation {
+  override isValid(a: number, b: number) {
+    return !new BorrowValidator().isValid(a, b);
+  }
+}

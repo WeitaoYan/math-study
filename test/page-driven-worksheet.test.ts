@@ -8,8 +8,8 @@ import { WORKSHEET_PAGE } from "../shared/utils/worksheetLayout";
 import { getPdfPageInfo } from "../app/utils/pdfDownload";
 
 describe("用户只选题型和页数", () => {
-  it("题型目录保留37个口算级别，且所有类型有有效的自动配置", () => {
-    expect(WORKSHEET_TYPES.filter((type) => type.kind === "oral")).toHaveLength(37);
+  it("题型目录保留65个口算级别，且所有类型有有效的自动配置", () => {
+    expect(WORKSHEET_TYPES.filter((type) => type.kind === "oral")).toHaveLength(65);
     expect(new Set(WORKSHEET_TYPES.map((type) => type.id)).size).toBe(WORKSHEET_TYPES.length);
     for (const type of WORKSHEET_TYPES) {
       if (type.level) expect(LEVEL_PRESETS[type.level]).toBeDefined();
@@ -44,7 +44,7 @@ describe("用户只选题型和页数", () => {
         if (type.kind !== "oral") expect(question.workspace.height).toBeGreaterThanOrEqual(type.workspaceHeightMm);
       }
     }
-  });
+  }, 30000);
 
   it("同样两页，根据题型推断题量，而非让用户指定每页题数", async () => {
     const oral = generateWorksheetByPages(await createDoc(), findWorksheetType("oral:1-1")!, 2);

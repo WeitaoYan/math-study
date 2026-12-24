@@ -23,7 +23,7 @@
 
           <ConfigSection title="打印与填空" description="选择几页就生成几张题目纸，不再输入组数或每页题数。" step="02">
             <div class="field"><label for="page_count">打印页数</label><input id="page_count" v-model.number="form.page_count" type="number" min="1" max="20" step="1" required /><p class="field-help">每页固定20行，列数由实际算式宽度自动决定，不额外附加答案页。</p></div>
-            <div class="field"><label for="fill_mode">填空模式</label><select id="fill_mode" v-model="form.fill_mode"><option value="random">随机填空（默认）</option><option value="result">隐藏结果（a ○ b = ___）</option><option value="left">隐藏左操作数（___ ○ b = c）</option><option value="right">隐藏右操作数（a ○ ___ = c）</option><option value="none">不填空，输出完整算式</option></select><p class="field-help">可用于结果计算或逆向填空训练。</p></div>
+            <div class="field"><label for="fill_mode">填空模式</label><select id="fill_mode" v-model="form.fill_mode"><option value="random">随机填空（默认）</option><option value="result">隐藏结果（a ○ b = ___）</option><option value="left">隐藏左操作数（___ ○ b = c）</option><option value="right">隐藏右操作数（a ○ ___ = c）</option><option value="operand">逆运算填空（随机隐藏一个操作数）</option><option value="none">不填空，输出完整算式</option></select><p class="field-help">可用于结果计算或逆向填空训练。</p></div>
           </ConfigSection>
         </div>
 

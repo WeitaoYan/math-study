@@ -5,7 +5,8 @@
       <div class="generator-grid generator-grid--preset">
         <div class="config-stack generator-primary">
           <ConfigSection title="题目类型和页数" description="选择几页，就生成几张题目纸，不再设置组数或每组题数。" step="01">
-            <div class="field"><label for="question_type">题目类型</label><select id="question_type" v-model="selection.question_type"><optgroup v-for="group in groups" :key="group.category" :label="group.category"><option v-for="type in group.types" :key="type.id" :value="type.id">{{ type.title }}</option></optgroup></select><p class="field-help">{{ selectedType?.description }}</p></div>
+            <div v-if="props.kind === 'oral'" class="field"><label for="grade_filter">按年级筛选</label><select id="grade_filter" v-model.number="gradeFilter"><option :value="0">全部年级</option><option v-for="grade in availableGrades" :key="grade" :value="grade">{{ gradeLabels[grade] }}</option></select><p class="field-help">按人教版小学进度筛选口算题型，共 {{ visibleTypes.length }} 个。</p></div>
+            <div class="field"><label for="question_type">题目类型</label><select id="question_type" v-model="selection.question_type"><optgroup v-for="group in groups" :key="group.category" :label="group.category"><option v-for="type in group.types" :key="type.id" :value="type.id">{{ type.title }}</option></optgroup></select><p class="field-help">{{ selectedType?.description }}<span v-if="selectedGradeLabel">（{{ selectedGradeLabel }}）</span></p></div>
             <div class="field"><label for="page_count">打印页数</label><input id="page_count" v-model.number="selection.page_count" type="number" min="1" max="20" step="1" required /><p class="field-help">例如选择 2 页，下载的题目 PDF 就是 2 页。每一页会按题型自动填入合适数量的题目。</p></div>
             <div class="notice notice-soft"><AppIcon name="info" /><p>口算紧凑排列；竖式和脱式保留书写过程区。较复杂的题型每页放得少一些，不会为了凑题数压缩字号或留白。</p></div>
           </ConfigSection>
@@ -23,7 +24,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { usePdfDownload } from "../composables/usePdfDownload";
 import { DEFAULT_WORKSHEET_TYPES, WORKSHEET_TYPES } from "#shared/utils/worksheetTypes";
 import type { WorksheetProblemKind } from "#shared/utils/worksheetLayout";
@@ -35,9 +36,19 @@ const titles = { oral: "口算练习", steps: "脱式计算", vertical: "竖式�
 const pageTitle = props.kind ? titles[props.kind] : "生成数学练习";
 useHead({ title: pageTitle, meta: [{ name: "description", content: "只选择题目类型与打印页数，自动推断每页题数、字号、列数与书写区，生成真实 A4 练习 PDF。" }] });
 const types = WORKSHEET_TYPES.filter((type) => !props.kind || type.kind === props.kind);
-const groups = [...new Set(types.map((type) => type.category))].map((category) => ({ category, types: types.filter((type) => type.category === category) }));
+const gradeLabels: Record<number, string> = { 1: "一年级", 2: "二年级", 3: "三年级", 4: "四年级", 5: "五年级", 6: "六年级" };
+const availableGrades = [...new Set(types.flatMap((type) => type.grades ?? []))].sort((a, b) => a - b);
+const gradeFilter = ref(0);
+const visibleTypes = computed(() => gradeFilter.value ? types.filter((type) => type.grades?.includes(gradeFilter.value)) : types);
+const groups = computed(() => [...new Set(visibleTypes.value.map((type) => type.category))].map((category) => ({ category, types: visibleTypes.value.filter((type) => type.category === category) })));
+watch(gradeFilter, () => {
+  if (!visibleTypes.value.some((type) => type.id === selection.question_type) && visibleTypes.value[0]) {
+    selection.question_type = visibleTypes.value[0].id;
+  }
+});
 const selection = reactive({ question_type: DEFAULT_WORKSHEET_TYPES[props.kind ?? "oral"], page_count: 2 });
 const selectedType = computed(() => types.find((type) => type.id === selection.question_type));
+const selectedGradeLabel = computed(() => selectedType.value?.grades?.map((grade) => gradeLabels[grade]).join("、"));
 const generatorForm = ref<HTMLFormElement>();
 const payload = () => ({ ...selection });
 const { loading, downloadSuccess, error, previewUrl, previewStale, pageInfo, previewPdf, downloadPdf } = usePdfDownload(payload);

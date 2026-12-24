@@ -2,7 +2,14 @@
 import {
   NoCarryValidator,
   CarryValidator,
+  BorrowValidator,
+  NoBorrowValidator,
 } from "./Validates.js";
+import type {
+  OperandRange,
+  MultiplicationVariant,
+  DivisionVariant,
+} from "./Config";
 import type { ArithmeticOperator, ProblemMetadata } from "../../shared/types/mathProblem";
 
 /**
@@ -15,7 +22,7 @@ class BaseMathProblem {
   /** 是否在符号两边添加空格，默认开启 */
   spacing = true;
 
-  /** 填空模式：'left' | 'right' | 'result' | 'none'，未设置则随机隐藏 */
+  /** 填空模式：'left' | 'right' | 'result' | 'operand'（随机隐藏一个操作数） | 'none'，未设置则随机隐藏 */
   fillMode?: string;
   /** 仅记录已生成的操作数，供竖式呈现复用。 */
   metadata?: ProblemMetadata;
@@ -48,7 +55,11 @@ class BaseMathProblem {
     const selectedChoice =
       raw === "left" || raw === "right" || raw === "result" || raw === "none"
         ? raw
-        : choices[Math.floor(Math.random() * choices.length)]!;
+        : raw === "operand"
+          ? Math.random() < 0.5
+            ? "left"
+            : "right"
+          : choices[Math.floor(Math.random() * choices.length)]!;
 
     this.metadata = { kind: "binary", operator: this.symbol as ArithmeticOperator, left, right, result, blank: selectedChoice };
 
@@ -75,6 +86,32 @@ class BaseMathProblem {
   }
 }
 
+
+/** 在操作数范围内随机取一个数，遵守 step（整十整百）与 exclude_step 约束 */
+export function randOperand(range: OperandRange): number {
+  const step = range.step ?? 1;
+  const first = Math.ceil(range.min / step) * step;
+  const count = Math.floor((range.max - first) / step) + 1;
+  if (count < 1) throw new Error("配置无法生成：操作数范围无可用数值");
+  for (let i = 0; i < 100; i++) {
+    const value = first + Math.floor(Math.random() * count) * step;
+    if (range.exclude_step && value % range.exclude_step === 0) continue;
+    return value;
+  }
+  throw new Error("配置无法生成：操作数范围无可用数值");
+}
+
+/** 按权重从多种形态中抽一种（综合题型） */
+function pickVariant<T extends { weight?: number }>(variants: T[]): T {
+  const total = variants.reduce((sum, v) => sum + (v.weight ?? 1), 0);
+  let roll = Math.random() * total;
+  for (const variant of variants) {
+    roll -= variant.weight ?? 1;
+    if (roll < 0) return variant;
+  }
+  return variants[variants.length - 1]!;
+}
+
 /**
  * 加法题, 可以指定和的最大最小范围, 是否进位
  */
@@ -85,6 +122,8 @@ export class Addition extends BaseMathProblem {
   minSum: number;
   roundTo: number;
   carry: boolean;
+  /** 左右操作数各自定范围（两位数加一位数等），设置后按此取数 */
+  operandSpec?: { left: OperandRange; right: OperandRange; resultMax?: number };
 
   /**
    * @param {number} maxSum - 最大和
@@ -92,13 +131,14 @@ export class Addition extends BaseMathProblem {
    * @param {boolean} carry - 是否进位
    * @param {number} roundTo - 整十整百约束: 0=无, 10=整十, 100=整百
    */
-  constructor(maxSum = 100, minSum = 0, carry = false, roundTo = 0, compact = false) {
+  constructor(maxSum = 100, minSum = 0, carry = false, roundTo = 0, compact = false, operandSpec?: Addition["operandSpec"]) {
     super();
     this.spacing = !compact;
     this.maxSum = maxSum;
     this.minSum = minSum;
     this.roundTo = roundTo;
     this.carry = carry;
+    this.operandSpec = operandSpec;
   }
 
   /**
@@ -111,6 +151,19 @@ export class Addition extends BaseMathProblem {
    * @returns {[string, string]} 公式字符串和答案
    */
   generate(): [string, string] {
+    if (this.operandSpec) {
+      const { left, right, resultMax } = this.operandSpec;
+      for (let i = 0; i < 5000; i++) {
+        const a = randOperand(left);
+        const b = randOperand(right);
+        if (resultMax !== undefined && a + b > resultMax) continue;
+        const carryOk = this.carry
+          ? new CarryValidator().isValid(a, b)
+          : new NoCarryValidator().isValid(a, b);
+        if (carryOk) return this.generateFormula(a, b, a + b);
+      }
+      throw new Error("配置无法生成加法题：操作数范围与进位约束冲突");
+    }
     const combos: [number, boolean][] = [
       [this.roundTo, this.carry],
       [0, this.carry],
@@ -169,6 +222,8 @@ export class Subtraction extends BaseMathProblem {
   minSum: number;
   roundTo: number;
   borrow: boolean;
+  /** 左右操作数各自定范围（两位数减整十数等），设置后按此取数 */
+  operandSpec?: { left: OperandRange; right: OperandRange; resultMin?: number };
 
   /**
    * @param {number} maxSum - 最大和
@@ -176,13 +231,14 @@ export class Subtraction extends BaseMathProblem {
    * @param {boolean} borrow - 是否借位
    * @param {number} roundTo - 整十整百约束: 0=无, 10=整十, 100=整百
    */
-  constructor(maxSum = 100, minSum = 0, borrow = false, roundTo = 0, compact = false) {
+  constructor(maxSum = 100, minSum = 0, borrow = false, roundTo = 0, compact = false, operandSpec?: Subtraction["operandSpec"]) {
     super();
     this.spacing = !compact;
     this.maxSum = maxSum;
     this.minSum = minSum;
     this.roundTo = roundTo;
     this.borrow = borrow;
+    this.operandSpec = operandSpec;
   }
 
   /**
@@ -195,6 +251,19 @@ export class Subtraction extends BaseMathProblem {
    * @returns {[string, string]} 公式字符串和答案
    */
   generate() {
+    if (this.operandSpec) {
+      const { left, right, resultMin } = this.operandSpec;
+      for (let i = 0; i < 5000; i++) {
+        const a = randOperand(left);
+        const b = randOperand(right);
+        if (a - b < (resultMin ?? 1)) continue;
+        const borrowOk = this.borrow
+          ? new BorrowValidator().isValid(a, b)
+          : new NoBorrowValidator().isValid(a, b);
+        if (borrowOk) return this.generateFormula(a, b, a - b);
+      }
+      throw new Error("配置无法生成减法题：操作数范围与退位约束冲突");
+    }
     const combos: [number, boolean][] = [
       [this.roundTo, this.borrow],
       [0, this.borrow],
@@ -235,8 +304,8 @@ export class Subtraction extends BaseMathProblem {
       const r = a - b;
       if (r < minSum) continue;
       const borrowOk = borrow
-        ? new CarryValidator().isValid(a, b)
-        : new NoCarryValidator().isValid(a, b);
+        ? new BorrowValidator().isValid(a, b)
+        : new NoBorrowValidator().isValid(a, b);
       if (borrowOk) return [a, b, r];
     }
     return null;
@@ -259,6 +328,8 @@ export class MultiStep extends BaseMathProblem {
   useParentheses: boolean;
   factorMin: number;
   factorMax: number;
+  /** 中间结果上限（连加连减每一步都不超过此值） */
+  intermediateMax?: number;
 
   /**
    * @param {number} terms - 参与运算的数字个数（3 = 两步，4 = 三步）
@@ -279,6 +350,7 @@ export class MultiStep extends BaseMathProblem {
     factorMin = 2,
     factorMax = 9,
     useParentheses = false,
+    intermediateMax?: number,
   ) {
     super();
     this.terms = Math.max(2, Math.min(4, Math.round(terms)));
@@ -289,6 +361,7 @@ export class MultiStep extends BaseMathProblem {
     this.useParentheses = useParentheses && useMulDiv;
     this.factorMin = Math.max(2, factorMin);
     this.factorMax = Math.max(this.factorMin, factorMax);
+    this.intermediateMax = intermediateMax;
   }
 
   /** 生成一道脱式计算题 */
@@ -430,6 +503,7 @@ export class MultiStep extends BaseMathProblem {
       }
 
       if (!Number.isInteger(r) || r < 1 || r > finalCap) return null;
+      if (this.intermediateMax !== undefined && r > this.intermediateMax) return null;
       nArr[idx] = r;
       nArr.splice(idx + 1, 1);
       oArr.splice(idx, 1);
@@ -648,75 +722,109 @@ export class MultiStep extends BaseMathProblem {
 }
 
 /**
- * 乘法题
+ * 乘法题。默认两个因数共用 factor 范围（表内乘法）；
+ * 给 variants/单一形态时左右因数各自定范围（整十数乘一位数、两位数乘整十数等）。
  */
 export class Multiplication extends BaseMathProblem {
   /** @type {string} */
   override symbol = "×";
   minFactor: number;
   maxFactor: number;
+  variants?: MultiplicationVariant[];
 
-  /**
-   * @param {number} minFactor - 最小因子
-   * @param {number} maxFactor - 最大因子
-   */
-  constructor(minFactor = 2, maxFactor = 9, compact = false) {
+  constructor(minFactor = 2, maxFactor = 9, compact = false, variants?: MultiplicationVariant[]) {
     super();
     this.spacing = !compact;
     this.minFactor = minFactor;
     this.maxFactor = maxFactor;
+    this.variants = variants?.length ? variants : undefined;
   }
 
-  /**
-   * 生成乘法题
-   * @returns {[string, number]} 公式字符串和答案
-   */
   generate() {
-    // 乘法题逻辑
-    const a =
-      Math.floor(Math.random() * (this.maxFactor - this.minFactor + 1)) +
-      this.minFactor;
-    const b =
-      Math.floor(Math.random() * (this.maxFactor - this.minFactor + 1)) +
-      this.minFactor;
-    const r = a * b;
-    return this.generateFormula(a, b, r);
+    if (!this.variants) {
+      const a =
+        Math.floor(Math.random() * (this.maxFactor - this.minFactor + 1)) +
+        this.minFactor;
+      const b =
+        Math.floor(Math.random() * (this.maxFactor - this.minFactor + 1)) +
+        this.minFactor;
+      return this.generateFormula(a, b, a * b);
+    }
+    const variant = pickVariant(this.variants);
+    for (let i = 0; i < 5000; i++) {
+      const a = randOperand(variant.left);
+      const b = randOperand(variant.right);
+      const r = a * b;
+      if (variant.product_max !== undefined && r > variant.product_max) continue;
+      if (variant.carry && (a % 10) * b < 10) continue;
+      if (variant.no_carry) {
+        let rest = a;
+        let ok = true;
+        while (rest > 0) {
+          if ((rest % 10) * b >= 10) { ok = false; break; }
+          rest = Math.floor(rest / 10);
+        }
+        if (!ok) continue;
+      }
+      return this.generateFormula(a, b, r);
+    }
+    throw new Error("配置无法生成乘法题：因数范围与进位/积约束冲突");
   }
 }
 
 /**
- * 除法题
+ * 除法题。默认除数与商共用 factor 范围（表内除法）；
+ * 给 variants/单一形态时按形态取数（整十整百除以一位数、几百几十除以整十数等）。
  */
 export class Division extends BaseMathProblem {
   /** @type {string} */
   override symbol = "÷";
   minFactor: number;
   maxFactor: number;
-  /**
-   * @param {number} minFactor - 最小因子
-   * @param {number} maxFactor - 最大因子
-   */
-  constructor(minFactor = 2, maxFactor = 9, compact = false) {
+  variants?: DivisionVariant[];
+
+  constructor(minFactor = 2, maxFactor = 9, compact = false, variants?: DivisionVariant[]) {
     super();
     this.spacing = !compact;
     this.minFactor = minFactor;
     this.maxFactor = maxFactor;
+    this.variants = variants?.length ? variants : undefined;
   }
 
-  /**
-   * 生成除法题
-   * @returns {[string, number]} 公式字符串和答案
-   */
   generate() {
-    // 除法题逻辑
-    const b =
-      Math.floor(Math.random() * (this.maxFactor - this.minFactor + 1)) +
-      this.minFactor;
-    const r =
-      Math.floor(Math.random() * (this.maxFactor - this.minFactor + 1)) +
-      this.minFactor;
-    const a = b * r;
-    return this.generateFormula(a, b, r);
+    if (!this.variants) {
+      const b =
+        Math.floor(Math.random() * (this.maxFactor - this.minFactor + 1)) +
+        this.minFactor;
+      const r =
+        Math.floor(Math.random() * (this.maxFactor - this.minFactor + 1)) +
+        this.minFactor;
+      return this.generateFormula(b * r, b, r);
+    }
+    const variant = pickVariant(this.variants);
+    for (let i = 0; i < 5000; i++) {
+      const divisor = randOperand(variant.divisor);
+      let dividend: number;
+      let quotient: number;
+      if (variant.dividend) {
+        dividend = randOperand(variant.dividend);
+        if (dividend % divisor !== 0) continue;
+        quotient = dividend / divisor;
+      } else if (variant.quotient) {
+        quotient = randOperand(variant.quotient);
+        dividend = divisor * quotient;
+      } else {
+        throw new Error("配置无法生成除法题：形态缺少被除数或商范围");
+      }
+      if (variant.dividend_min !== undefined && dividend < variant.dividend_min) continue;
+      if (variant.dividend_max !== undefined && dividend > variant.dividend_max) continue;
+      if (variant.dividend_exclude_step && dividend % variant.dividend_exclude_step === 0) continue;
+      if (variant.quotient_min !== undefined && quotient < variant.quotient_min) continue;
+      if (variant.quotient_max !== undefined && quotient > variant.quotient_max) continue;
+      if (variant.quotient_step && quotient % variant.quotient_step !== 0) continue;
+      return this.generateFormula(dividend, divisor, quotient);
+    }
+    throw new Error("配置无法生成除法题：被除数/除数/商范围无整除组合");
   }
 }
 /**

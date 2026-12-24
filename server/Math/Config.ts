@@ -1,11 +1,27 @@
 // 使用类来模拟Python的dataclass
 import type { WorksheetSettings } from "../../shared/utils/worksheetLayout";
+
+/**
+ * 单个操作数的取值范围。step 表示只取该步长的倍数（如整十数 step=10），
+ * exclude_step 表示排除该步长的倍数（如几百几十数排除整百数）。
+ */
+export interface OperandRange {
+  min: number;
+  max: number;
+  step?: number;
+  exclude_step?: number;
+}
+
 export interface AdditionConfig {
   ratio: number;
   range_min: number;
   range_max: number;
   carry: boolean;
   round_to: number; // 0=无约束, 10=整十, 100=整百
+  /** 左右操作数各自定范围（如两位数加一位数）；设置后不再用 range_min/range_max 取数 */
+  left?: OperandRange;
+  right?: OperandRange;
+  result_max?: number;
 }
 
 export const empty_addition_config: AdditionConfig = {
@@ -22,6 +38,10 @@ export interface SubtractionConfig {
   range_max: number;
   borrow: boolean;
   round_to: number; // 0=无约束, 10=整十, 100=整百
+  /** 左右操作数各自定范围（如两位数减整十数）；设置后不再用 range_min/range_max 取数 */
+  left?: OperandRange;
+  right?: OperandRange;
+  result_min?: number;
 }
 
 export const empty_subtraction_config: SubtractionConfig = {
@@ -32,10 +52,30 @@ export const empty_subtraction_config: SubtractionConfig = {
   round_to: 0,
 };
 
+/** 一种口算乘法形态：左右因数各自定范围，如整十数乘一位数 20×3。 */
+export interface MultiplicationVariant {
+  weight?: number;
+  left: OperandRange;
+  right: OperandRange;
+  product_max?: number;
+  /** 个位相乘须进位（如两位数乘一位数 18×4） */
+  carry?: boolean;
+  /** 每一位相乘都不进位（如两位数乘一位数不进位 12×3） */
+  no_carry?: boolean;
+}
+
 export interface MultiplicationConfig {
   ratio: number;
   factor_min: number;
   factor_max: number;
+  /** 单一形态；与 variants 二选一，设置后不再用 factor_min/factor_max 取数 */
+  left?: OperandRange;
+  right?: OperandRange;
+  product_max?: number;
+  carry?: boolean;
+  no_carry?: boolean;
+  /** 多种形态按权重混合（综合题型） */
+  variants?: MultiplicationVariant[];
 }
 
 export const empty_multiplication_config: MultiplicationConfig = {
@@ -44,10 +84,40 @@ export const empty_multiplication_config: MultiplicationConfig = {
   factor_max: 0,
 };
 
+/**
+ * 一种口算除法形态。两种取数方式：
+ * - 给 dividend 范围：抽被除数与除数，要求整除且商满足 quotient_* 约束；
+ * - 给 quotient 范围：抽除数与商反推被除数，再用 dividend_min/max/exclude_step 过滤。
+ */
+export interface DivisionVariant {
+  weight?: number;
+  divisor: OperandRange;
+  dividend?: OperandRange;
+  quotient?: OperandRange;
+  dividend_min?: number;
+  dividend_max?: number;
+  dividend_exclude_step?: number;
+  quotient_min?: number;
+  quotient_max?: number;
+  quotient_step?: number;
+}
+
 export interface DivisionConfig {
   ratio: number;
   factor_min: number;
   factor_max: number;
+  /** 单一形态；与 variants 二选一，设置后不再用 factor_min/factor_max 取数 */
+  divisor?: OperandRange;
+  dividend?: OperandRange;
+  quotient?: OperandRange;
+  dividend_min?: number;
+  dividend_max?: number;
+  dividend_exclude_step?: number;
+  quotient_min?: number;
+  quotient_max?: number;
+  quotient_step?: number;
+  /** 多种形态按权重混合（综合题型） */
+  variants?: DivisionVariant[];
 }
 
 export const empty_division_config: DivisionConfig = {
@@ -82,6 +152,10 @@ export interface MultiStepConfig {
   /** 乘除运算的因数范围（默认表内 2..9） */
   factor_min: number;
   factor_max: number;
+  /** 口算连加连减：按口算版式紧凑排列，不留脱式过程区 */
+  oral_chain?: boolean;
+  /** 中间结果上限（如 10 以内连加连减每一步都不超过 10） */
+  intermediate_max?: number;
 }
 
 export const empty_multi_step_config: MultiStepConfig = {
@@ -112,7 +186,7 @@ export interface Config {
   include_answers: boolean;
   /** 紧凑模式：关闭符号两边的空格 */
   compact: boolean;
-  /** 填空模式：'random' | 'result' | 'left' | 'right' | 'none' */
+  /** 填空模式：'random' | 'result' | 'left' | 'right' | 'operand'（随机隐藏一个操作数） | 'none' */
   fill_mode: string;
   worksheet?: WorksheetSettings;
 }

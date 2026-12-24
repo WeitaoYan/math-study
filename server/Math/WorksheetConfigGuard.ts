@@ -19,12 +19,12 @@ export function validateWorksheetConfig(config: Config) {
   }
   const ratio = operations.reduce((sum, operation) => sum + operation.ratio, 0);
   if (Math.abs(ratio - 1) > 0.0001) throw new Error("配置无法生成：各题型比例总和须为 100%");
-  if (!["random", "result", "left", "right", "none"].includes(config.fill_mode)) {
+  if (!["random", "result", "left", "right", "operand", "none"].includes(config.fill_mode)) {
     throw new Error("配置无法生成：填空模式无效");
   }
 
   for (const [label, operation] of [["加法", config.addition], ["减法", config.subtraction]] as const) {
-    if (!operation.ratio) continue;
+    if (!operation.ratio || (operation.left && operation.right)) continue;
     requireInteger(`${label}最小值`, operation.range_min, 0, 100000);
     requireInteger(`${label}最大值`, operation.range_max, 1, 100000);
     if (operation.range_min > operation.range_max) throw new Error(`配置无法生成：${label}最小值不能大于最大值`);
@@ -32,6 +32,10 @@ export function validateWorksheetConfig(config: Config) {
   }
   for (const [label, operation] of [["乘法", config.multiplication], ["除法", config.division]] as const) {
     if (!operation.ratio) continue;
+    const hasSpec = "variants" in operation && operation.variants?.length
+      || "left" in operation && operation.left
+      || "divisor" in operation && operation.divisor;
+    if (hasSpec) continue; // 形态化取数由预设定义，生成时逐题校验约束
     requireInteger(`${label}因数最小值`, operation.factor_min, 1, 1000);
     requireInteger(`${label}因数最大值`, operation.factor_max, 1, 1000);
     if (operation.factor_min > operation.factor_max) throw new Error(`配置无法生成：${label}因数范围无效`);

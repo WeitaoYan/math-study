@@ -43,8 +43,9 @@ function buildFactories(config: Config): ProblemFactory[] {
   // 加法
   const addCount = Math.floor(totalCount * config.addition.ratio);
   if (config.addition.ratio > 0) {
-    const { range_max: max, range_min: min, carry, round_to } = config.addition;
-    const inst = new Addition(max, min, carry, round_to, compact);
+    const { range_max: max, range_min: min, carry, round_to, left, right, result_max } = config.addition;
+    const inst = new Addition(max, min, carry, round_to, compact,
+      left && right ? { left, right, resultMax: result_max } : undefined);
     inst.fillMode = fillMode;
     factories.push({ count: addCount, ratio: config.addition.ratio, generate: () => withMetadata(inst) });
   }
@@ -52,8 +53,9 @@ function buildFactories(config: Config): ProblemFactory[] {
   // 减法
   const subCount = Math.floor(totalCount * config.subtraction.ratio);
   if (config.subtraction.ratio > 0) {
-    const { range_max: max, range_min: min, borrow, round_to } = config.subtraction;
-    const inst = new Subtraction(max, min, borrow, round_to, compact);
+    const { range_max: max, range_min: min, borrow, round_to, left, right, result_min } = config.subtraction;
+    const inst = new Subtraction(max, min, borrow, round_to, compact,
+      left && right ? { left, right, resultMin: result_min } : undefined);
     inst.fillMode = fillMode;
     factories.push({ count: subCount, ratio: config.subtraction.ratio, generate: () => withMetadata(inst) });
   }
@@ -61,8 +63,9 @@ function buildFactories(config: Config): ProblemFactory[] {
   // 乘法
   const mulCount = Math.floor(totalCount * config.multiplication.ratio);
   if (config.multiplication.ratio > 0) {
-    const { factor_min: min, factor_max: max } = config.multiplication;
-    const inst = new Multiplication(min, max, compact);
+    const { factor_min: min, factor_max: max, left, right, product_max, carry, no_carry, variants } = config.multiplication;
+    const inst = new Multiplication(min, max, compact,
+      variants ?? (left && right ? [{ left, right, product_max, carry, no_carry }] : undefined));
     inst.fillMode = fillMode;
     factories.push({ count: mulCount, ratio: config.multiplication.ratio, generate: () => withMetadata(inst) });
   }
@@ -70,8 +73,10 @@ function buildFactories(config: Config): ProblemFactory[] {
   // 除法
   const divCount = Math.floor(totalCount * config.division.ratio);
   if (config.division.ratio > 0) {
-    const { factor_min: min, factor_max: max } = config.division;
-    const inst = new Division(min, max, compact);
+    const { factor_min: min, factor_max: max, variants, divisor, dividend, quotient,
+      dividend_min, dividend_max, dividend_exclude_step, quotient_min, quotient_max, quotient_step } = config.division;
+    const inst = new Division(min, max, compact,
+      variants ?? (divisor ? [{ divisor, dividend, quotient, dividend_min, dividend_max, dividend_exclude_step, quotient_min, quotient_max, quotient_step }] : undefined));
     inst.fillMode = fillMode;
     factories.push({ count: divCount, ratio: config.division.ratio, generate: () => withMetadata(inst) });
   }
@@ -99,6 +104,8 @@ function buildFactories(config: Config): ProblemFactory[] {
       use_parentheses,
       factor_min,
       factor_max,
+      oral_chain,
+      intermediate_max,
     } = config.multi_step;
     const inst = new MultiStep(
       terms,
@@ -109,8 +116,17 @@ function buildFactories(config: Config): ProblemFactory[] {
       factor_min,
       factor_max,
       use_parentheses,
+      intermediate_max,
     );
-    factories.push({ count: msCount, ratio: config.multi_step.ratio, generate: () => inst.generate() });
+    factories.push({
+      count: msCount,
+      ratio: config.multi_step.ratio,
+      // 口算连加连减不带脱式步骤，按口算版式紧凑排列
+      generate: () => {
+        const [text, answer, steps] = inst.generate();
+        return oral_chain ? [text, answer, undefined, undefined] : [text, answer, steps, undefined];
+      },
+    });
   }
 
   // 最大余数分配补齐取整缺口，数学取数/约束规则不变，小组也不会少题。
